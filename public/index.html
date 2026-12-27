@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>D-MIRROR 2.0</title>
+  <style>
+    :root {
+      --bg: #07080c;
+      --glass: rgba(255, 255, 255, 0.08);
+      --border: rgba(255, 255, 255, 0.16);
+      --text: #f5f7fb;
+      --muted: #9aa3b2;
+      --ok: #34d399;
+      --warn: #fbbf24;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      background: radial-gradient(circle at 20% 10%, #172038, var(--bg) 60%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+    }
+    .panel {
+      width: min(460px, 100%);
+      background: var(--glass);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 24px;
+    }
+    .row { display: flex; gap: 10px; margin-top: 12px; }
+    input, button {
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      font-size: 15px;
+      padding: 12px 14px;
+    }
+    input {
+      flex: 1;
+      background: rgba(0, 0, 0, 0.35);
+      color: var(--text);
+    }
+    button {
+      background: #fff;
+      color: #090b10;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .stage {
+      position: fixed;
+      inset: 0;
+      background: #000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+    .stage.active { display: flex; }
+    video {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+    .hud {
+      position: fixed;
+      top: max(14px, env(safe-area-inset-top));
+      left: 14px;
+      right: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+    }
+    .pill {
+      pointer-events: auto;
+      background: rgba(15, 18, 26, 0.65);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 13px;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); }
+    .dot.ok { background: var(--ok); }
+    .muted { color: var(--muted); font-size: 13px; }
+  </style>
+</head>
+<body>
+  <main class="panel" id="lobby">
+    <h1 style="margin:0 0 6px;">D-MIRROR 2.0</h1>
+    <div class="muted">iPad Air M4 Safari 수신 · 최대 1080p / 30–60fps WebRTC</div>
+    <div class="row">
+      <input id="codeInput" placeholder="방 코드 (예: A1B2C3)" maxlength="8" />
+      <input id="pinInput" type="password" inputmode="numeric" placeholder="비밀번호" maxlength="8" />
+    </div>
+    <div class="row">
+      <button id="joinBtn" style="width:100%;">연결 및 전체화면</button>
+    </div>
+    <p id="err" class="muted" style="color:#f87171;"></p>
+  </main>
+
+  <section class="stage" id="stage">
+    <video id="remoteVideo" autoplay playsinline></video>
+    <div class="hud">
+      <div class="pill">
+        <span class="dot" id="statusDot"></span>
+        <span id="statusText">대기 중</span>
+        <span id="rttText">-- ms</span>
+        <span id="fpsText">-- fps</span>
+      </div>
+      <div class="pill">
+        <span id="telemetryText">배터리 --% · 네트워크 --</span>
+        <button id="fsBtn" style="padding:4px 10px;font-size:12px;">전체화면</button>
+      </div>
+    </div>
+  </section>
+
+  <script src="/app.js"></script>
+</body>
+</html>
