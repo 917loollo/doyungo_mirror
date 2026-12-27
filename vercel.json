@@ -1,6 +1,7 @@
 {
   "rewrites": [
-    { "source": "/room/:code", "destination": "/index.html" }
+    { "source": "/room/:code", "destination": "/index.html" },
+    { "source": "/host", "destination": "/host.html" }
   ],
   "headers": [
     {
