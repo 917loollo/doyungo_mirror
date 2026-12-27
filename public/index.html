@@ -26,7 +26,7 @@
       padding: 20px;
     }
     .panel {
-      width: min(460px, 100%);
+      width: min(500px, 100%);
       background: var(--glass);
       backdrop-filter: blur(24px);
       -webkit-backdrop-filter: blur(24px);
@@ -34,6 +34,25 @@
       border-radius: 24px;
       padding: 24px;
     }
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: rgba(0, 0, 0, 0.35);
+      padding: 4px;
+      border-radius: 14px;
+      margin: 14px 0 18px;
+    }
+    .tab {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      padding: 10px 8px;
+      border-radius: 10px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab.active { background: #fff; color: #090b10; }
     .row { display: flex; gap: 10px; margin-top: 12px; }
     input, button {
       border-radius: 14px;
@@ -46,11 +65,38 @@
       background: rgba(0, 0, 0, 0.35);
       color: var(--text);
     }
-    button {
+    button.primary {
       background: #fff;
       color: #090b10;
       font-weight: 600;
       cursor: pointer;
+    }
+    .card {
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 16px;
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px solid var(--border);
+    }
+    .code { font-size: 28px; font-weight: 700; letter-spacing: 0.14em; }
+    .muted { color: var(--muted); font-size: 13px; line-height: 1.5; word-break: break-all; }
+    .notice {
+      margin-top: 14px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(251, 191, 36, 0.12);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      color: #fde68a;
+      font-size: 12px;
+    }
+    img.qr {
+      display: block;
+      width: 170px;
+      height: 170px;
+      margin: 12px auto 0;
+      border-radius: 12px;
+      background: #fff;
+      padding: 8px;
     }
     .stage {
       position: fixed;
@@ -61,11 +107,7 @@
       justify-content: center;
     }
     .stage.active { display: flex; }
-    video {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-    }
+    video { width: 100%; height: 100%; object-fit: contain; }
     .hud {
       position: fixed;
       top: max(14px, env(safe-area-inset-top));
@@ -78,9 +120,8 @@
     }
     .pill {
       pointer-events: auto;
-      background: rgba(15, 18, 26, 0.65);
+      background: rgba(15, 18, 26, 0.72);
       backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
       border: 1px solid var(--border);
       border-radius: 999px;
       padding: 8px 14px;
@@ -91,25 +132,64 @@
     }
     .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); }
     .dot.ok { background: var(--ok); }
-    .muted { color: var(--muted); font-size: 13px; }
   </style>
 </head>
 <body>
   <main class="panel" id="lobby">
-    <h1 style="margin:0 0 6px;">D-MIRROR 2.0</h1>
-    <div class="muted">iPad Air M4 Safari 수신 · 최대 1080p / 30–60fps WebRTC</div>
-    <div class="row">
-      <input id="codeInput" placeholder="방 코드 (예: A1B2C3)" maxlength="8" />
-      <input id="pinInput" type="password" inputmode="numeric" placeholder="비밀번호" maxlength="8" />
+    <h1 style="margin:0 0 4px;">D-MIRROR 2.0</h1>
+    <div class="muted">iPhone 송출 · iPad Air M4 Safari 수신</div>
+
+    <div class="tabs">
+      <button class="tab active" data-tab="host">방 만들기</button>
+      <button class="tab" data-tab="join">화면 수신</button>
+      <button class="tab" data-tab="cast">미디어 캐스팅</button>
     </div>
-    <div class="row">
-      <button id="joinBtn" style="width:100%;">연결 및 전체화면</button>
-    </div>
-    <p id="err" class="muted" style="color:#f87171;"></p>
+
+    <section id="view-host">
+      <div class="row">
+        <input id="hostPin" type="password" inputmode="numeric" placeholder="비밀번호 (4~8자리)" maxlength="8" />
+        <button id="createBtn" class="primary">발급</button>
+      </div>
+      <p id="hostErr" class="muted" style="color:#f87171;"></p>
+      <div class="card" id="hostResult" style="display:none;">
+        <div class="muted">방 코드</div>
+        <div class="code" id="codeOut">------</div>
+        <div class="muted" style="margin-top:6px;">PIN: <strong id="pinOut"></strong> · iPad 링크: <span id="urlOut"></span></div>
+        <div class="row">
+          <button id="copyBtn" class="primary" type="button" style="width:100%;">코드·PIN·주소 복사</button>
+        </div>
+        <img id="qrImg" class="qr" alt="QR 코드" />
+      </div>
+      <div class="card muted">
+        <strong>전체 화면 미러링 순서</strong><br />
+        1. 방 코드·PIN 발급 → 2. iPad Safari에서 <strong>화면 수신</strong> 탭으로 입장 → 3. iPhone 제어센터 화면 기록에서 <strong>D-MIRROR</strong> 방송 시작
+      </div>
+    </section>
+
+    <section id="view-join" style="display:none;">
+      <div class="row">
+        <input id="codeInput" placeholder="방 코드" maxlength="8" />
+        <input id="pinInput" type="password" inputmode="numeric" placeholder="비밀번호" maxlength="8" />
+      </div>
+      <div class="row">
+        <button id="joinBtn" class="primary" style="width:100%;">연결 및 전체화면</button>
+      </div>
+      <p id="err" class="muted" style="color:#f87171;"></p>
+    </section>
+
+    <section id="view-cast" style="display:none;">
+      <div class="muted">앱 빌드 없이 영상 URL을 띄우는 보조 캐스팅 모드입니다.</div>
+      <div class="row">
+        <input id="castUrl" placeholder="MP4 / 스트림 URL 입력" />
+        <button id="castBtn" class="primary">재생</button>
+      </div>
+    </section>
+
+    <div class="notice">VPN 또는 프록시가 켜져 있으면 WebRTC 연결이 실패할 수 있습니다.</div>
   </main>
 
   <section class="stage" id="stage">
-    <video id="remoteVideo" autoplay playsinline></video>
+    <video id="remoteVideo" autoplay playsinline controls></video>
     <div class="hud">
       <div class="pill">
         <span class="dot" id="statusDot"></span>
@@ -118,12 +198,88 @@
         <span id="fpsText">-- fps</span>
       </div>
       <div class="pill">
-        <span id="telemetryText">배터리 --% · 네트워크 --</span>
+        <span id="telemetryText">배터리 --% · --</span>
         <button id="fsBtn" style="padding:4px 10px;font-size:12px;">전체화면</button>
+        <button id="exitBtn" style="padding:4px 10px;font-size:12px;">나가기</button>
       </div>
     </div>
   </section>
 
   <script src="/app.js"></script>
+  <script>
+    const tabs = document.querySelectorAll(".tab");
+    const views = {
+      host: document.getElementById("view-host"),
+      join: document.getElementById("view-join"),
+      cast: document.getElementById("view-cast")
+    };
+    tabs.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        tabs.forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        Object.entries(views).forEach(([k, el]) => {
+          el.style.display = k === btn.dataset.tab ? "block" : "none";
+        });
+      });
+    });
+
+    const createBtn = document.getElementById("createBtn");
+    const hostPin = document.getElementById("hostPin");
+    const hostErr = document.getElementById("hostErr");
+    const hostResult = document.getElementById("hostResult");
+    let copyText = "";
+
+    createBtn.addEventListener("click", async () => {
+      hostErr.textContent = "";
+      const pin = hostPin.value.trim();
+      const res = await fetch("/api/rooms/create", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pin })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        hostErr.textContent = data.error || "발급 실패";
+        return;
+      }
+      document.getElementById("codeOut").textContent = data.code;
+      document.getElementById("pinOut").textContent = pin;
+      document.getElementById("urlOut").textContent = data.joinUrl;
+      document.getElementById("qrImg").src =
+        "https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=" +
+        encodeURIComponent(data.qrPayload || data.joinUrl);
+      document.getElementById("codeInput").value = data.code;
+      copyText = `코드 ${data.code} / PIN ${pin} / ${data.joinUrl}`;
+      hostResult.style.display = "block";
+    });
+
+    document.getElementById("copyBtn").addEventListener("click", async () => {
+      if (!copyText) return;
+      try { await navigator.clipboard.writeText(copyText); } catch (_) {}
+    });
+
+    document.getElementById("castBtn").addEventListener("click", () => {
+      const url = document.getElementById("castUrl").value.trim();
+      if (!url) return;
+      document.getElementById("lobby").style.display = "none";
+      const stage = document.getElementById("stage");
+      const video = document.getElementById("remoteVideo");
+      stage.classList.add("active");
+      video.srcObject = null;
+      video.src = url;
+      video.play().catch(() => {});
+      document.getElementById("statusText").textContent = "캐스팅 중";
+      document.getElementById("statusDot").classList.add("ok");
+    });
+
+    document.getElementById("exitBtn").addEventListener("click", () => {
+      const video = document.getElementById("remoteVideo");
+      video.pause();
+      video.removeAttribute("src");
+      video.load();
+      document.getElementById("stage").classList.remove("active");
+      document.getElementById("lobby").style.display = "block";
+    });
+  </script>
 </body>
 </html>
